@@ -1,5 +1,5 @@
-var CACHE = "revision-bht-v3";
-var SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
+var CACHE = "revision-bht-v3-1";
+var SHELL = ["./", "./index.html", "./update.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {

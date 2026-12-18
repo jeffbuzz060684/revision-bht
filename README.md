@@ -1,5 +1,8 @@
-# Révision BHT v3
+# Révision BHT
 
-App PWA de révision BHT (chef de groupe BMPM) — protocole oral 10×2 (5 blocs de 2 min, 18/12/2026).
+PWA de révision des oraux BHT 2026 (protocole 10×2).
 
-https://jeffbuzz060684.github.io/revision-bht/
+- Ouvrir `index.html` (déployé sur GitHub Pages).
+- `update.html` = page de secours (vide les caches, désinscrit le service worker).
+- `version.json` = version déployée.
+- `node test-harness.js` = tests hors ligne (100 % requis avant push).

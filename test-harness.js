@@ -1,4 +1,4 @@
-// test-harness.js — Révision BHT v3 — harnais de tests (protocole 10×2 du 18/12/2026)
+// test-harness.js — Révision BHT v3.1 — harnais de tests (protocole 10×2 + bandeau erreur JS)
 // Usage : node test-harness.js (à la racine du dépôt)
 // Vérifie : structure index.html, cœur de données (21 thèmes + 73 quiz + 5 domaines Horizon × 4 quiz),
 // rendu des 7 onglets, moteur quiz (réponse immédiate + promotion d'état, modes thème/horizon/marathon),
@@ -39,7 +39,7 @@ function ok(name, cond) {
   ok("structure: apple-touch-icon", index.indexOf("apple-touch-icon") !== -1);
   ok("structure: div#app", index.indexOf('id="app"') !== -1);
   ok("structure: nav#tabbar", index.indexOf('id="tabbar"') !== -1);
-  ok("structure: 2 blocs script équilibrés", (index.match(/<script>/g) || []).length === 2 && (index.match(/<\/script>/g) || []).length === 2);
+  ok("structure: 3 blocs script équilibrés (diag + core + app)", (index.match(/<script>/g) || []).length === 3 && (index.match(/<\/script>/g) || []).length === 3);
   ok("structure: pas de mojibake UTF-8", index.indexOf("Ã") === -1 && index.indexOf("Â") === -1);
   ok("structure: titre Révision BHT", index.indexOf("Révision BHT") !== -1);
   ok("structure: sw registration", index.indexOf("serviceWorker") !== -1);
@@ -87,13 +87,14 @@ function ok(name, cond) {
   var scripts = [];
   var sre = /<script>([\s\S]*?)<\/script>/g, sm;
   while ((sm = sre.exec(index)) !== null) scripts.push(sm[1]);
-  ok("eval: 2 scripts extraits", scripts.length === 2);
+  ok("eval: 3 scripts extraits (diag, core, app)", scripts.length === 3);
 
   var evalErr = null;
   try {
-    eval(scripts[0]);
+    eval(scripts[0]); // bloc diagnostic (window.onerror)
+    eval(scripts[1]); // cœur : déclare var D
     window.D = D; // var D du cœur exposée à window (comme dans le navigateur)
-    eval(scripts[1]);
+    eval(scripts[2]); // app
   } catch (e) { evalErr = e; }
   ok("eval: cœur + app évalués sans erreur", evalErr === null);
   if (evalErr) ok("eval: détail " + evalErr.message, false);
@@ -106,7 +107,7 @@ function ok(name, cond) {
   // ============================================================
   // 3. CŒUR DE DONNÉES
   // ============================================================
-  ok("cœur: META version v3", D.META.version === "v3");
+  ok("cœur: META version v3.1", D.META.version === "v3.1");
   ok("cœur: 21 thèmes", D.THEMES.length === 21);
   var nums = D.THEMES.map(function (t) { return t.n; });
   for (var i = 1; i <= 21; i++) ok("cœur: thème " + i + " présent", nums.indexOf(i) !== -1);
@@ -376,12 +377,17 @@ function ok(name, cond) {
   // ============================================================
   // 8. PWA + FICHIERS DU DÉPÔT
   // ============================================================
+  var head = slurp("index.html");
+  ok("diag: bandeau erreur JS dans index.html", head.indexOf("errbanner") !== -1 && head.indexOf("window.onerror") !== -1);
   var sw = slurp("sw.js");
-  ok("pwa: sw cache revision-bht-v3", sw.indexOf("revision-bht-v3") !== -1);
+  ok("pwa: sw cache revision-bht-v3-1", sw.indexOf("revision-bht-v3-1") !== -1);
+  ok("pwa: sw SHELL inclut update.html (secours hors ligne)", sw.indexOf("./update.html") !== -1);
   ok("pwa: version.json jamais caché", sw.indexOf("version.json") !== -1 && sw.indexOf("TOUJOURS réseau") !== -1);
   ok("pwa: navigate-first + secours hors ligne", sw.indexOf('e.request.mode === "navigate"') !== -1);
   var ver = JSON.parse(slurp("version.json"));
-  ok("pwa: version.json v3 du 18/12/2026", ver.version === "v3" && ver.app === "revision-bht" && ver.date === "2026-12-18");
+  ok("pwa: version.json v3.1 du 18/12/2026", ver.version === "v3.1" && ver.app === "revision-bht" && ver.date === "2026-12-18");
+  var upd = slurp("update.html");
+  ok("pwa: page de secours update.html (vide caches + SW + version en ligne)", upd.indexOf("caches.delete") !== -1 && upd.indexOf("serviceWorker") !== -1 && upd.indexOf("version.json") !== -1 && upd.indexOf("index.html") !== -1);
   var man = JSON.parse(slurp("manifest.webmanifest"));
   ok("pwa: manifest FR standalone", man.lang === "fr" && man.display === "standalone");
   ok("pwa: manifest 3 icônes", man.icons.length === 3);
@@ -397,7 +403,7 @@ function ok(name, cond) {
   // BILAN
   // ============================================================
   console.log("--------------------------------------------------");
-  console.log("RÉVISION BHT v3 — BILAN TESTS : " + PASS + " OK / " + FAIL + " ÉCHEC(S), " + (PASS + FAIL) + " au total");
+  console.log("RÉVISION BHT v3.1 — BILAN TESTS : " + PASS + " OK / " + FAIL + " ÉCHEC(S), " + (PASS + FAIL) + " au total");
   if (FAILURES.length) {
     console.log("ÉCHECS :");
     FAILURES.forEach(function (f) { console.log("  ✘ " + f); });
