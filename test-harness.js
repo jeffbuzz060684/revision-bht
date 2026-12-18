@@ -1,4 +1,4 @@
-// test-harness.js — Révision BHT v2 — harnais de tests
+// test-harness.js — Révision BHT v3 — harnais de tests (protocole 10×2 du 18/12/2026)
 // Usage : node test-harness.js (à la racine du dépôt)
 // Vérifie : structure index.html, cœur de données (21 thèmes + 73 quiz + 5 domaines Horizon × 4 quiz),
 // rendu des 7 onglets, moteur quiz (réponse immédiate + promotion d'état, modes thème/horizon/marathon),
@@ -106,7 +106,7 @@ function ok(name, cond) {
   // ============================================================
   // 3. CŒUR DE DONNÉES
   // ============================================================
-  ok("cœur: META version v2", D.META.version === "v2");
+  ok("cœur: META version v3", D.META.version === "v3");
   ok("cœur: 21 thèmes", D.THEMES.length === 21);
   var nums = D.THEMES.map(function (t) { return t.n; });
   for (var i = 1; i <= 21; i++) ok("cœur: thème " + i + " présent", nums.indexOf(i) !== -1);
@@ -129,6 +129,13 @@ function ok(name, cond) {
   ok("cœur: états initiaux (21 fiche)", S.prog[21] === "fiche");
   ok("cœur: ALLQ construit", A.ALLQ().length === 73);
   ok("cœur: CALAGE 5 jalons", D.CALAGE.length === 5);
+  ok("cœur: protocole 10×2 — 5 blocs de 2:00 pile", D.CALAGE.every(function (r, i) {
+    var m = r.t.match(/^(\d+):(\d\d)–(\d+):(\d\d)$/);
+    if (!m) return false;
+    var a = (+m[1]) * 60 + (+m[2]), b = (+m[3]) * 60 + (+m[4]);
+    return a === i * 120 && b === (i + 1) * 120; // 0-120, 120-240, ... 480-600
+  }));
+  ok("cœur: règle d'or 8:00 dans les règles", D.REGLESOR.some(function (r) { return r.indexOf("8:00") !== -1; }));
   ok("cœur: 6 règles d'or", D.REGLESOR.length >= 6);
   ok("cœur: liens transversaux >= 6", D.TRANSVERSAL.length >= 6);
   ok("cœur: 10 sujets surprises", D.SURPRISES.length === 10);
@@ -211,7 +218,7 @@ function ok(name, cond) {
 
   A.tab("cdg");
   ok("rendu: CDG rôle + chiffres", APP_EL.innerHTML.indexOf("chef de groupe") !== -1 && APP_EL.innerHTML.indexOf("2 035") !== -1);
-  ok("rendu: CDG calage oral", APP_EL.innerHTML.indexOf("0:00") !== -1 && APP_EL.innerHTML.indexOf("8:30") !== -1);
+  ok("rendu: CDG calage oral 10×2", APP_EL.innerHTML.indexOf("0:00") !== -1 && APP_EL.innerHTML.indexOf("10:00") !== -1 && APP_EL.innerHTML.indexOf("8:00–10:00") !== -1);
 
   A.tab("horizon");
   ok("rendu: horizon 5 domaines listés", (APP_EL.innerHTML.match(/class="acc-h"/g) || []).length === 5);
@@ -343,10 +350,10 @@ function ok(name, cond) {
   A.start("oral");
   var ts = A.timerState();
   ok("chrono: oral démarré (10:00, en course)", ts.mode === "oral" && ts.left === 600 && ts.run === true);
-  NOW += 91000; // 91 s écoulées → jalon 1 franchi
+  NOW += 121000; // 121 s écoulées → jalon 1 du protocole 10×2 (2:00) franchi
   A._tick();
   ts = A.timerState();
-  ok("chrono: jalon 1 franchi à 91 s", ts.left === 509 && ts.next === 1);
+  ok("chrono: jalon 1 (2:00) franchi à 121 s", ts.left === 479 && ts.next === 1);
   ok("chrono: vibreur déclenché au jalon", vibs.length >= 1);
   A.pause();
   ok("chrono: pause OK", A.timerState().run === false);
@@ -370,11 +377,11 @@ function ok(name, cond) {
   // 8. PWA + FICHIERS DU DÉPÔT
   // ============================================================
   var sw = slurp("sw.js");
-  ok("pwa: sw cache revision-bht-v2", sw.indexOf("revision-bht-v2") !== -1);
+  ok("pwa: sw cache revision-bht-v3", sw.indexOf("revision-bht-v3") !== -1);
   ok("pwa: version.json jamais caché", sw.indexOf("version.json") !== -1 && sw.indexOf("TOUJOURS réseau") !== -1);
   ok("pwa: navigate-first + secours hors ligne", sw.indexOf('e.request.mode === "navigate"') !== -1);
   var ver = JSON.parse(slurp("version.json"));
-  ok("pwa: version.json v2 du jour", ver.version === "v2" && ver.app === "revision-bht");
+  ok("pwa: version.json v3 du 18/12/2026", ver.version === "v3" && ver.app === "revision-bht" && ver.date === "2026-12-18");
   var man = JSON.parse(slurp("manifest.webmanifest"));
   ok("pwa: manifest FR standalone", man.lang === "fr" && man.display === "standalone");
   ok("pwa: manifest 3 icônes", man.icons.length === 3);
@@ -390,7 +397,7 @@ function ok(name, cond) {
   // BILAN
   // ============================================================
   console.log("--------------------------------------------------");
-  console.log("RÉVISION BHT v2 — BILAN TESTS : " + PASS + " OK / " + FAIL + " ÉCHEC(S), " + (PASS + FAIL) + " au total");
+  console.log("RÉVISION BHT v3 — BILAN TESTS : " + PASS + " OK / " + FAIL + " ÉCHEC(S), " + (PASS + FAIL) + " au total");
   if (FAILURES.length) {
     console.log("ÉCHECS :");
     FAILURES.forEach(function (f) { console.log("  ✘ " + f); });
